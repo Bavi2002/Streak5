@@ -8,6 +8,12 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import kotlin.math.roundToInt
 
+data class SizedBitmap(
+    val bitmap: Bitmap,
+    val widthDp: Float,
+    val heightDp: Float
+)
+
 object WidgetBitmaps {
 
     private const val COLOR_WHITE = 0xFFFFFFFF.toInt()
@@ -20,26 +26,32 @@ object WidgetBitmaps {
     /**
      * Renders a crisp vertical stack of 7 horizontal capsule micro-bars
      * representing the last 7 days (`oldest` at top → `today` at bottom).
-     * Gives each vertical pillar a precision hardware / instrument readout feel.
+     * Exact dp dimensions are returned so Glance reserves the exact box and never clips.
      */
     fun renderVerticalDayStack(
         states: List<Boolean>,
         inverted: Boolean,
         density: Float,
-        barWidthDp: Float = 26f,
-        barHeightDp: Float = 3.2f,
-        gapDp: Float = 3.0f
-    ): Bitmap {
+        barWidthDp: Float,
+        barHeightDp: Float,
+        gapDp: Float
+    ): SizedBitmap {
         val count = 7
         val safeStates = if (states.size == count) states else List(count) { i ->
             states.getOrNull(i) ?: false
         }
         val d = density.coerceAtLeast(1f)
-        val wPx = (barWidthDp * d).roundToInt().coerceAtLeast(1)
-        val barH = barHeightDp * d
-        val gap = gapDp * d
-        val padY = 1.5f * d
-        val hPx = (padY * 2f + count * barH + (count - 1) * gap).roundToInt().coerceAtLeast(1)
+        val safeWidthDp = barWidthDp.coerceAtLeast(16f)
+        val safeBarHDp = barHeightDp.coerceAtLeast(1.6f)
+        val safeGapDp = gapDp.coerceAtLeast(1.2f)
+        val padYDp = 2.0f
+        val exactHeightDp = padYDp * 2f + count * safeBarHDp + (count - 1) * safeGapDp
+
+        val wPx = (safeWidthDp * d).roundToInt().coerceAtLeast(1)
+        val hPx = (exactHeightDp * d).roundToInt().coerceAtLeast(1)
+        val barH = safeBarHDp * d
+        val gap = safeGapDp * d
+        val padY = padYDp * d
 
         val bitmap = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -51,18 +63,21 @@ object WidgetBitmaps {
             val isToday = i == count - 1
             val done = safeStates[i]
             val top = padY + i * (barH + gap)
-            val horizontalInset = if (isToday) 0.6f * d else 3.0f * d
-            rect.set(horizontalInset, top, wPx - horizontalInset, top + barH)
+            val horizontalInset = if (isToday) 1.5f * d else 3.5f * d
+            val left = horizontalInset.coerceAtMost(wPx * 0.25f)
+            val right = (wPx - horizontalInset).coerceAtLeast(left + 2f * d)
+            rect.set(left, top, right, top + barH)
 
             if (isToday && !done) {
+                val strokeW = (0.95f * d).coerceAtMost(barH * 0.45f)
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 1.0f * d
+                paint.strokeWidth = strokeW
                 paint.color = if (inverted) COLOR_BLACK else COLOR_WHITE
                 val strokeRect = RectF(
-                    rect.left + 0.5f * d,
-                    rect.top + 0.3f * d,
-                    rect.right - 0.5f * d,
-                    rect.bottom - 0.3f * d
+                    rect.left + strokeW / 2f,
+                    rect.top + strokeW / 2f,
+                    rect.right - strokeW / 2f,
+                    rect.bottom - strokeW / 2f
                 )
                 canvas.drawRoundRect(strokeRect, radius, radius, paint)
             } else {
@@ -77,18 +92,19 @@ object WidgetBitmaps {
             }
         }
 
-        return bitmap
+        return SizedBitmap(bitmap = bitmap, widthDp = safeWidthDp, heightDp = exactHeightDp)
     }
 
     /**
      * Renders a crisp large streak counter inside a pillar (`14` with small muted `d` suffix).
+     * Exact dp dimensions are returned so Glance reserves the exact box and never clips.
      */
     fun renderStreakCounter(
         streak: Int,
         inverted: Boolean,
         density: Float,
         compact: Boolean = false
-    ): Bitmap {
+    ): SizedBitmap {
         val d = density.coerceAtLeast(1f)
         val numText = "$streak"
         val unitText = "d"
@@ -99,7 +115,7 @@ object WidgetBitmaps {
                 streak > 0 -> COLOR_WHITE
                 else -> 0xFF666666.toInt()
             }
-            textSize = (if (compact) 15.5f else 19f) * d
+            textSize = (if (compact) 14.5f else 18f) * d
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             fontFeatureSettings = "tnum"
         }
@@ -109,15 +125,16 @@ object WidgetBitmaps {
                 streak > 0 -> 0xFF8E8E8E.toInt()
                 else -> 0xFF4A4A4A.toInt()
             }
-            textSize = (if (compact) 9.5f else 10.5f) * d
+            textSize = (if (compact) 9.0f else 10.0f) * d
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
 
         val numW = numPaint.measureText(numText)
         val unitW = unitPaint.measureText(unitText)
         val totalW = numW + unitW + 1.0f * d
-        val wPx = (totalW + 4f * d).roundToInt().coerceAtLeast(1)
-        val hPx = ((if (compact) 20f else 24f) * d).roundToInt().coerceAtLeast(1)
+        val wPx = (totalW + 6f * d).roundToInt().coerceAtLeast(1)
+        val heightDp = if (compact) 19f else 23f
+        val hPx = (heightDp * d).roundToInt().coerceAtLeast(1)
 
         val bitmap = Bitmap.createBitmap(wPx, hPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -127,7 +144,7 @@ object WidgetBitmaps {
 
         canvas.drawText(numText, startX, baseline, numPaint)
         canvas.drawText(unitText, startX + numW + 1.0f * d, baseline, unitPaint)
-        return bitmap
+        return SizedBitmap(bitmap = bitmap, widthDp = wPx / d, heightDp = heightDp)
     }
 
     /**
@@ -138,10 +155,11 @@ object WidgetBitmaps {
     fun renderPillarButton(
         done: Boolean,
         density: Float,
-        sizeDp: Float = 22f
-    ): Bitmap {
+        sizeDp: Float = 20f
+    ): SizedBitmap {
         val d = density.coerceAtLeast(1f)
-        val sizePx = (sizeDp * d).roundToInt().coerceAtLeast(1)
+        val safeSizeDp = sizeDp.coerceAtLeast(14f)
+        val sizePx = (safeSizeDp * d).roundToInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val cx = sizePx / 2f
@@ -152,12 +170,12 @@ object WidgetBitmaps {
                 style = Paint.Style.FILL
                 color = COLOR_BLACK
             }
-            canvas.drawCircle(cx, cy, sizePx * 0.46f, fill)
+            canvas.drawCircle(cx, cy, sizePx * 0.44f, fill)
 
             val check = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 color = COLOR_WHITE
-                strokeWidth = 2.0f * d
+                strokeWidth = 1.9f * d
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
             }
@@ -168,21 +186,21 @@ object WidgetBitmaps {
             }
             canvas.drawPath(path, check)
         } else {
+            val strokeW = 1.35f * d
             val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
-                strokeWidth = 1.4f * d
+                strokeWidth = strokeW
                 color = COLOR_PENDING_RING
             }
-            canvas.drawCircle(cx, cy, sizePx * 0.40f, ring)
+            canvas.drawCircle(cx, cy, sizePx * 0.40f - strokeW * 0.2f, ring)
 
-            // Subtle inner center dot on pending button
             val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.FILL
                 color = 0xFF3A3A3A.toInt()
             }
-            canvas.drawCircle(cx, cy, 1.5f * d, dot)
+            canvas.drawCircle(cx, cy, 1.4f * d, dot)
         }
 
-        return bitmap
+        return SizedBitmap(bitmap = bitmap, widthDp = safeSizeDp, heightDp = safeSizeDp)
     }
 }
