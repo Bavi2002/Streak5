@@ -1,0 +1,38 @@
+# Gradle / Kotlin / Android build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Local environment / SDK paths
+local.properties
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing / keystores / secrets
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Logs & misc
+*.log
+hs_err_pid*
+replay_pid*
+.DS_Store
+Thumbs.db
+*~

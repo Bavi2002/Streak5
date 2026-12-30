@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Streak5</string>
+    <string name="widget_description">Minimal monochrome 4×2 daily streak tracker (up to 5 habits).</string>
+</resources>

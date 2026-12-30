@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp Swiss-grid 5 ascending vertical monochrome bars inside safe zone -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,58h6v18h-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,51h6v25h-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,44h6v32h-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61,37h6v39h-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,30h6v46h-6z" />
+</vector>
